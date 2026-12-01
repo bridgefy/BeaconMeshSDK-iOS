@@ -311,7 +311,7 @@ import WidgetKit
 import SwiftUI
 
 @main
-struct BridgefyWidgetBundle: WidgetBundle {
+struct MeshyWidgetBundle: WidgetBundle {
     var body: some Widget {
         if #available(iOS 26, *) {
             MeshLiveActivity()
