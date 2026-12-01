@@ -217,6 +217,154 @@ extension MyClass: BeaconMeshClientDelegate {
 }
 ```
 
+# Background
+#### Background Support with Live Activity ####
+Your app only needs to **declare support, create the Widget Extension with the UI, and enable the flag when calling `start`**.
+
+### Step 1: Declare `NSSupportsLiveActivities` in Info.plist
+
+In the **main app target's** `Info.plist` (not the widget's):
+
+```xml
+<key>NSSupportsLiveActivities</key>
+<true/>
+```
+
+Also make sure you still have the Bluetooth usage description the SDK already requires (`NSBluetoothAlwaysUsageDescription`).
+
+
+### Step 2: Create the Widget Extension
+
+1. **File → New → Target → Widget Extension**.
+2. Name it, for example, `MeshLiveActivity`.
+3. Check **Include Live Activity**. If you don't see it, you'll write it by hand in Step 4.
+4. Uncheck "Include Configuration App Intent" if you don't need it.
+5. When Xcode asks to activate the scheme, accept.
+
+
+
+### Step 3: Add the SDK to the Widget Extension
+
+The widget needs access to `BLEActivityAttributes`, which lives in the SDK:
+
+- widget target → *General → Frameworks and Libraries* → add `BeaconMesh`.
+
+Also make sure the widget's **deployment target** is iOS 26, or use `@available(iOS 26, *)` as shown below.
+
+### Step 4: Write the Live Activity UI
+Create `MeshLiveActivity.swift` in the widget extension:
+
+```swift
+import WidgetKit
+import SwiftUI
+import ActivityKit
+import BridgefySDK
+
+@available(iOS 26, *)
+struct MeshLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: BLEActivityAttributes.self) { context in
+            // Lock Screen / banner
+            HStack(spacing: 12) {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .font(.title2)
+                VStack(alignment: .leading) {
+                    Text("Mesh network active")
+                        .font(.headline)
+                    Text("\(context.state.connectedDevices) connected devices")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding()
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Text("\(context.state.connectedDevices)")
+                        .font(.title2.bold())
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    Text("Connected devices")
+                        .font(.caption)
+                }
+            } compactLeading: {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+            } compactTrailing: {
+                Text("\(context.state.connectedDevices)")
+            } minimal: {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+            }
+        }
+    }
+}
+```
+
+### Step 5: Register the widget in the bundle
+n the widget extension's `@main` file (the one Xcode generated, usually `...Bundle.swift`):
+
+```swift
+import WidgetKit
+import SwiftUI
+
+@main
+struct BridgefyWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        if #available(iOS 26, *) {
+            MeshLiveActivity()
+        }
+    }
+}
+}
+```
+### Step 6: Start the SDK with `supportsBackgroundScanning`
+
+In your app:
+
+```swift
+beaconMeshClient.start(userId: uuid, supportsBackgroundScanning: true)
+```
+
+With `true`, the SDK launches the Live Activity automatically. On iOS 18 and earlier it has no effect.
+
+### Step 7 (optional): Implement the delegate methods
+
+```swift
+extension MyViewModel: BeaconMeshClientDelegate {
+    func beaconMeshClientDidStartLiveActivity(_ client: BeaconMeshClient) {
+        print("Live Activity started")
+    }
+
+    func beaconMeshClientDidDismissLiveActivity(_ client: BeaconMeshClient) {
+        print("User dismissed the Live Activity")
+        // You could show a notice or restart it
+    }
+
+    func beaconMeshClient(_ client: BeaconMeshClient, didFailToStartLiveActivityWithError error: Error) {
+        print("Failed to start Live Activity: \(error)")
+        // e.g. ActivityAuthorizationError if the user disabled them
+    }
+}
+```
+
+### Step 8 (optional): Restart 
+
+```swift
+if #available(iOS 26, *) {
+    beaconMeshClient.restartLiveActivity()
+}
+```
+
+## Testing and tips
+
+- **Test on a physical device** running iOS 26+; Bluetooth and Live Activities don't work well in the simulator.
+- The user must have **Settings → your app → Live Activities** enabled, otherwise you'll receive `bridgefyDidFailToStartLiveActivity`.
+- If the user dismisses the activity, the app loses background scanning privileges until you call `restartLiveActivity()`. A good moment to do this is when the app returns to the foreground.
+- You don't need to create or update the activity with `Activity.request(...)` yourself: the SDK handles that and updates `connectedDevices` automatically.
+
 ## Notes
 
 Make sure Bluetooth and Location permissions are granted at runtime.

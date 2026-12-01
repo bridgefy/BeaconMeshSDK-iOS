@@ -25,8 +25,8 @@ let package = Package(
         // Binary SDK
         .binaryTarget(
             name: "BeaconMeshBinary",
-            url: "https://github.com/FranciscoMkdir/BeaconMeshSDK-iOS-binary/releases/download/1.0.12/BeaconMesh.xcframework.zip",
-            checksum: "6fd7332c88482e87380e044aff643b7ef54ee7a9f7c098df366b6c054434cec4"
+            url: "https://github.com/FranciscoMkdir/BeaconMeshSDK-iOS-binary/releases/download/1.0.13/BeaconMesh.xcframework.zip",
+            checksum: "8433d0265c24ffdf702b102405b6830fbaa136b38a934cc99c5e65de1bd1fd88"
         ),
         
         .target(
