@@ -232,8 +232,31 @@ In the **main app target's** `Info.plist` (not the widget's):
 
 Also make sure you still have the Bluetooth usage description the SDK already requires (`NSBluetoothAlwaysUsageDescription`).
 
+### Step 2: Enable Bluetooth Background Modes
 
-### Step 2: Create the Widget Extension
+Live Activities alone do not keep the mesh running while the app is in the background. The app must also declare the Bluetooth background modes, otherwise iOS suspends the app when the screen locks and `connectedDevices` stops updating.
+
+In the **main app target's** *Signing & Capabilities* tab (not the widget's):
+
+1. Click **+ Capability** and add **Background Modes**.
+2. Check both options:
+   - **Uses Bluetooth LE accessories** (`bluetooth-central`): lets the app scan and connect to other nodes.
+   - **Acts as a Bluetooth LE accessory** (`bluetooth-peripheral`): lets the app advertise itself so other nodes can discover it.
+
+Or add them directly to the main app's `Info.plist`:
+
+```xml
+<key>UIBackgroundModes</key>
+<array>
+    <string>bluetooth-central</string>
+    <string>bluetooth-peripheral</string>
+</array>
+```
+
+> Both modes are required for a mesh node. With only `bluetooth-central`, the device can scan in the background but other nodes will not be able to discover it.
+
+
+### Step 3: Create the Widget Extension
 
 1. **File → New → Target → Widget Extension**.
 2. Name it, for example, `MeshLiveActivity`.
@@ -243,7 +266,7 @@ Also make sure you still have the Bluetooth usage description the SDK already re
 
 
 
-### Step 3: Add the SDK to the Widget Extension
+### Step 4: Add the SDK to the Widget Extension
 
 The widget needs access to `BLEActivityAttributes`, which lives in the SDK:
 
@@ -251,7 +274,7 @@ The widget needs access to `BLEActivityAttributes`, which lives in the SDK:
 
 Also make sure the widget's **deployment target** is iOS 26, or use `@available(iOS 26, *)` as shown below.
 
-### Step 4: Write the Live Activity UI
+### Step 5: Write the Live Activity UI
 Create `MeshLiveActivity.swift` in the widget extension:
 
 ```swift
@@ -303,7 +326,7 @@ struct MeshLiveActivity: Widget {
 }
 ```
 
-### Step 5: Register the widget in the bundle
+### Step 6: Register the widget in the bundle
 n the widget extension's `@main` file (the one Xcode generated, usually `...Bundle.swift`):
 
 ```swift
@@ -318,9 +341,8 @@ struct MeshyWidgetBundle: WidgetBundle {
         }
     }
 }
-}
 ```
-### Step 6: Start the SDK with `supportsBackgroundScanning`
+### Step 7: Start the SDK with `supportsBackgroundScanning`
 
 In your app:
 
@@ -330,7 +352,7 @@ beaconMeshClient.start(userId: uuid, supportsBackgroundScanning: true)
 
 With `true`, the SDK launches the Live Activity automatically. On iOS 18 and earlier it has no effect.
 
-### Step 7 (optional): Implement the delegate methods
+### Step 8 (optional): Implement the delegate methods
 
 ```swift
 extension MyViewModel: BeaconMeshClientDelegate {
@@ -350,7 +372,7 @@ extension MyViewModel: BeaconMeshClientDelegate {
 }
 ```
 
-### Step 8 (optional): Restart 
+### Step 9 (optional): Restart 
 
 ```swift
 if #available(iOS 26, *) {
